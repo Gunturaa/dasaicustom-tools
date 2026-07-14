@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image & GIF to OLED RLE Converter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f6f8;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e1e4e8;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .upload-section {
+            text-align: center;
+        }
+
+        .btn {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #0056b3;
+        }
+
+        .btn-green {
+            background: #198754;
+            width: 100%;
+            font-size: 16px;
+            padding: 12px;
+            font-weight: bold;
+        }
+
+        .btn-green:hover {
+            background: #157347;
+        }
+
+        .btn-outline {
+            background: white;
+            color: #333;
+            border: 1px solid #ccc;
+        }
+
+        .btn-outline:hover {
+            background: #f0f0f0;
+        }
+
+        .preview-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .preview-box {
+            background: #000;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+        }
+
+        img#originalGif {
+            max-width: 128px;
+            max-height: 128px;
+            display: none;
+        }
+
+        canvas#oledCanvas {
+            display: block;
+            background: #000;
+            width: 256px;
+            height: 128px;
+            image-rendering: pixelated;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        .frame-counter {
+            font-size: 14px;
+            font-weight: bold;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-size: 13px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .input-group input,
+        .input-group select {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .code-section {
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            height: 250px;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            resize: vertical;
+            background: #fafafa;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+        #status {
+            text-align: center;
+            color: #e74c3c;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Gambar / GIF Konverter (OLED RLE)</h1>
+        <div id="status"></div>
+
+        <div class="card upload-section">
+            <input type="file" id="fileInput" accept="image/gif, image/png, image/jpeg, image/webp"
+                style="display: none;">
+            <button class="btn" onclick="document.getElementById('fileInput').click()">Pilih File (GIF / PNG /
+                JPG)</button>
+            <p style="font-size: 12px; color: #777; margin-top: 10px;">Mendukung animasi .gif maupun gambar diam
+                .png/.jpg</p>
+        </div>
+
+        <div class="card" id="previewCard" style="display: none;">
+            <div class="card-title">👁️ Pratinjau (Original & OLED)</div>
+            <div class="preview-container">
+                <!-- Original Preview -->
+                <img id="originalGif" alt="Original Media">
+
+                <!-- OLED 1-bit Canvas Preview -->
+                <div class="preview-box">
+                    <canvas id="oledCanvas" width="128" height="64"></canvas>
+                </div>
+
+                <!-- Frame Controls -->
+                <div class="controls" id="frameControls">
+                    <button class="btn btn-outline" id="btnPrev">&lt; Sebelum</button>
+                    <div class="frame-counter" id="frameCounter">Bingkai: 0/0</div>
+                    <button class="btn btn-outline" id="btnNext">Setelah &gt;</button>
+                    <button class="btn" id="btnPlayPause">Berhenti</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="settingsCard" style="display: none;">
+            <div class="card-title">&lt;/&gt; Pengaturan & Format</div>
+            <div class="settings-grid">
+                <div class="input-group">
+                    <label>Nama Variabel (Struct)</label>
+                    <input type="text" id="varName" value="animasi">
+                </div>
+                <div class="input-group">
+                    <label>Nama File Download</label>
+                    <input type="text" id="fileName" value="animasi">
+                </div>
+                <div class="input-group">
+                    <label>Threshold (0-255)</label>
+                    <input type="number" id="threshold" value="128">
+                </div>
+            </div>
+            <div style="margin-top: 15px;">
+                <label style="font-size: 13px; font-weight: bold; color: #555;"><input type="checkbox" id="invertColors"
+                        checked> Invert Colors (Hitam jadi Putih)</label>
+            </div>
+            <div style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 15px;">
+                <label style="font-size: 13px; font-weight: bold; color: #555; display: block; margin-bottom: 5px;">Folder Output (Opsional)</label>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-outline" id="btnSelectFolder" style="white-space: nowrap;">📂 Pilih Folder</button>
+                    <input type="text" id="outputPath" value="Default: Download Biasa" disabled style="background: #eee; flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                </div>
+                <p style="font-size: 11px; color: #777; margin-top: 5px;">Pilih folder <code>frame/</code> di proyek Anda agar file .h otomatis tersimpan ke sana.</p>
+            </div>
+        </div>
+
+        <button class="btn btn-green" id="btnConvert" style="display: none;">⚙️ Konversi Media</button>
+
+        <div class="card code-section" id="codeCard" style="display: none; margin-top: 20px;">
+            <div class="card-title">📄 Kode yang Dihasilkan:</div>
+            <div class="action-buttons">
+                <button class="btn btn-outline" id="btnSave">💾 Simpan .h</button>
+                <button class="btn btn-outline" id="btnCopy">📋 Menyalin</button>
+            </div>
+            <textarea id="codeOutput" readonly></textarea>
+        </div>
+    </div>
+
+    <script>window.exports = {};</script>
+    <script src="https://cdn.jsdelivr.net/npm/omggif@1.0.10/omggif.js"></script>
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const status = document.getElementById('status');
+        const originalGif = document.getElementById('originalGif');
+        const oledCanvas = document.getElementById('oledCanvas');
+        const ctx = oledCanvas.getContext('2d', { willReadFrequently: true });
+
+        // UI Elements
+        const previewCard = document.getElementById('previewCard');
+        const settingsCard = document.getElementById('settingsCard');
+        const codeCard = document.getElementById('codeCard');
+        const btnConvert = document.getElementById('btnConvert');
+        const varNameInput = document.getElementById('varName');
+        const fileNameInput = document.getElementById('fileName');
+        const codeOutput = document.getElementById('codeOutput');
+        const frameCounter = document.getElementById('frameCounter');
+        const btnPlayPause = document.getElementById('btnPlayPause');
+        const frameControls = document.getElementById('frameControls');
+
+        // Virtual render canvas
+        const renderCanvas = document.createElement('canvas');
+        const renderCtx = renderCanvas.getContext('2d', { willReadFrequently: true });
+
+        // Global State
+        let parsedFrames = [];
+        let currentFrameIndex = 0;
+        let isPlaying = true;
+        let playTimer = null;
+        let originalFilename = "";
+
+        let rawGifData = null;
+        let rawStaticImage = null;
+
+        // Event Listeners for UI
+        document.getElementById('invertColors').addEventListener('change', reRenderAllFrames);
+        document.getElementById('threshold').addEventListener('change', reRenderAllFrames);
+
+        document.getElementById('btnPrev').addEventListener('click', () => {
+            isPlaying = false;
+            updatePlayPauseBtn();
+            currentFrameIndex = (currentFrameIndex - 1 + parsedFrames.length) % parsedFrames.length;
+            showFrame(currentFrameIndex);
+        });
+
+        document.getElementById('btnNext').addEventListener('click', () => {
+            isPlaying = false;
+            updatePlayPauseBtn();
+            currentFrameIndex = (currentFrameIndex + 1) % parsedFrames.length;
+            showFrame(currentFrameIndex);
+        });
+
+        btnPlayPause.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            updatePlayPauseBtn();
+            if (isPlaying) startPlayback();
+            else stopPlayback();
+        });
+
+        fileInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            originalFilename = file.name;
+            const defaultName = originalFilename.split('.')[0].replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+            varNameInput.value = defaultName;
+            fileNameInput.value = defaultName;
+
+            originalGif.src = URL.createObjectURL(file);
+            originalGif.style.display = 'block';
+
+            status.innerText = "Memproses file...";
+
+            if (file.type === 'image/gif') {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    const arrayBuffer = event.target.result;
+                    try {
+                        const gif = new window.exports.GifReader(new Uint8Array(arrayBuffer));
+                        rawGifData = gif;
+                        rawStaticImage = null;
+                        reRenderAllFrames();
+                    } catch (err) {
+                        status.innerText = "Error parsing GIF: " + err.message;
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (file.type.startsWith('image/')) {
+                const img = new Image();
+                img.onload = function () {
+                    rawGifData = null;
+                    rawStaticImage = img;
+                    reRenderAllFrames();
+                };
+                img.onerror = function () {
+                    status.innerText = "Error loading image.";
+                }
+                img.src = originalGif.src;
+            } else {
+                status.innerText = "Format file tidak didukung.";
+            }
+        });
+
+        function reRenderAllFrames() {
+            if (!rawGifData && !rawStaticImage) return;
+
+            const invert = document.getElementById('invertColors').checked;
+            const threshold = parseInt(document.getElementById('threshold').value);
+
+            parsedFrames = [];
+
+            if (rawGifData) {
+                const gif = rawGifData;
+                const numFrames = gif.numFrames();
+                const gifWidth = gif.width;
+                const gifHeight = gif.height;
+
+                renderCanvas.width = gifWidth;
+                renderCanvas.height = gifHeight;
+                let pixels = new Uint8ClampedArray(gifWidth * gifHeight * 4);
+
+                for (let i = 0; i < numFrames; i++) {
+                    const frameInfo = gif.frameInfo(i);
+                    const delay = frameInfo.delay * 10 || 100; // ms
+
+                    gif.decodeAndBlitFrameRGBA(i, pixels);
+                    const frameImageData = new ImageData(pixels, gifWidth, gifHeight);
+                    renderCtx.putImageData(frameImageData, 0, 0);
+
+                    processAndPushFrame(renderCanvas, gifWidth, gifHeight, delay, invert, threshold);
+                }
+                frameControls.style.display = numFrames > 1 ? 'flex' : 'none';
+            } else if (rawStaticImage) {
+                const img = rawStaticImage;
+                const width = img.width;
+                const height = img.height;
+                renderCanvas.width = width;
+                renderCanvas.height = height;
+                renderCtx.drawImage(img, 0, 0);
+
+                processAndPushFrame(renderCanvas, width, height, 100, invert, threshold);
+                frameControls.style.display = 'none'; // Sembunyikan kontrol frame untuk gambar statis
+            }
+
+            previewCard.style.display = 'block';
+            settingsCard.style.display = 'block';
+            btnConvert.style.display = 'block';
+            codeCard.style.display = 'none';
+            status.innerText = "";
+
+            currentFrameIndex = 0;
+            isPlaying = true;
+            updatePlayPauseBtn();
+            startPlayback();
+        }
+
+        function processAndPushFrame(sourceCanvas, srcW, srcH, delay, invert, threshold) {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 128; tempCanvas.height = 64;
+            const tempCtx = tempCanvas.getContext('2d');
+
+            tempCtx.fillStyle = invert ? "white" : "black";
+            tempCtx.fillRect(0, 0, 128, 64);
+
+            const scale = Math.min(128 / srcW, 64 / srcH);
+            const w = srcW * scale;
+            const h = srcH * scale;
+            const x = (128 - w) / 2;
+            const y = (64 - h) / 2;
+            tempCtx.drawImage(sourceCanvas, x, y, w, h);
+
+            const imgData = tempCtx.getImageData(0, 0, 128, 64).data;
+            let rawBytes = new Uint8Array(1024);
+            let byteIdx = 0;
+
+            const previewImgData = ctx.createImageData(128, 64);
+
+            for (let py = 0; py < 64; py++) {
+                for (let px = 0; px < 128; px += 8) {
+                    let byteVal = 0;
+                    for (let bit = 0; bit < 8; bit++) {
+                        const pIdx = (py * 128 + px + bit) * 4;
+                        const r = imgData[pIdx];
+                        const g = imgData[pIdx + 1];
+                        const b = imgData[pIdx + 2];
+                        const a = imgData[pIdx + 3];
+
+                        let brightness = (r + g + b) / 3;
+                        if (a < 128) brightness = invert ? 255 : 0;
+
+                        let isForeground = brightness < threshold;
+                        if (!invert) isForeground = brightness >= threshold;
+
+                        if (isForeground) {
+                            byteVal |= (1 << (7 - bit));
+                            previewImgData.data[pIdx] = 255;
+                            previewImgData.data[pIdx + 1] = 255;
+                            previewImgData.data[pIdx + 2] = 255;
+                            previewImgData.data[pIdx + 3] = 255;
+                        } else {
+                            previewImgData.data[pIdx] = 0;
+                            previewImgData.data[pIdx + 1] = 0;
+                            previewImgData.data[pIdx + 2] = 0;
+                            previewImgData.data[pIdx + 3] = 255;
+                        }
+                    }
+                    rawBytes[byteIdx++] = byteVal;
+                }
+            }
+
+            parsedFrames.push({
+                delay: delay,
+                rawBytes: rawBytes,
+                preview: previewImgData
+            });
+        }
+
+        function showFrame(index) {
+            if (!parsedFrames[index]) return;
+            ctx.putImageData(parsedFrames[index].preview, 0, 0);
+            frameCounter.innerText = `Bingkai: ${index + 1}/${parsedFrames.length}`;
+        }
+
+        function startPlayback() {
+            stopPlayback();
+            const playNext = () => {
+                if (!isPlaying) return;
+                showFrame(currentFrameIndex);
+                const delay = parsedFrames[currentFrameIndex].delay;
+                currentFrameIndex = (currentFrameIndex + 1) % parsedFrames.length;
+                playTimer = setTimeout(playNext, delay);
+            };
+            playNext();
+        }
+
+        function stopPlayback() {
+            if (playTimer) clearTimeout(playTimer);
+        }
+
+        function updatePlayPauseBtn() {
+            btnPlayPause.innerText = isPlaying ? "Berhenti" : "Mulai";
+        }
+
+        // --- CONVERSION LOGIC ---
+        btnConvert.addEventListener('click', () => {
+            if (parsedFrames.length === 0) return;
+
+            let frameDataArray = [];
+            let frameDelays = [];
+            let frameOffsets = [0];
+            let totalSize = 0;
+
+            for (let i = 0; i < parsedFrames.length; i++) {
+                const frame = parsedFrames[i];
+                frameDelays.push(frame.delay);
+
+                // RLE Compress
+                let rleData = [];
+                let currentByte = frame.rawBytes[0];
+                let count = 0;
+
+                for (let b = 0; b < 1024; b++) {
+                    if (frame.rawBytes[b] === currentByte && count < 255) {
+                        count++;
+                    } else {
+                        rleData.push(count);
+                        rleData.push(currentByte);
+                        currentByte = frame.rawBytes[b];
+                        count = 1;
+                    }
+                }
+                rleData.push(count);
+                rleData.push(currentByte);
+
+                frameDataArray.push(rleData);
+                totalSize += rleData.length;
+                if (i < parsedFrames.length - 1) {
+                    frameOffsets.push(totalSize);
+                }
+            }
+
+            generateCHeader(varNameInput.value, parsedFrames.length, frameDataArray, frameOffsets, frameDelays, totalSize);
+        });
+
+        function generateCHeader(varName, frameCount, frameDataArray, frameOffsets, frameDelays, totalSize) {
+            if (!varName) varName = "animasi";
+            const baseName = varName.toUpperCase();
+
+            let cHeader = `#ifndef ${baseName}_H\n#define ${baseName}_H\n\n#include <pgmspace.h>\n\n`;
+            cHeader += `// Konversi dari: ${originalFilename}\n`;
+            cHeader += `// Jumlah Frame: ${frameCount}\n`;
+            cHeader += `// Ukuran RLE: ${totalSize} bytes (dibandingkan mentah 1024 * ${frameCount} = ${1024 * frameCount} bytes)\n\n`;
+
+            cHeader += `#define ${baseName}_FRAME_COUNT ${frameCount}\n\n`;
+
+            cHeader += `const uint16_t ${varName}_delays[${baseName}_FRAME_COUNT] = {${frameDelays.join(', ')}};\n\n`;
+
+            cHeader += `const uint32_t ${varName}_frame_offsets[${baseName}_FRAME_COUNT] = {\n  `;
+            for (let i = 0; i < frameOffsets.length; i++) {
+                cHeader += frameOffsets[i] + (i < frameOffsets.length - 1 ? ", " : "");
+                if ((i + 1) % 15 === 0) cHeader += "\n  ";
+            }
+            cHeader += `\n};\n\n`;
+
+            cHeader += `const uint8_t ${varName}_frames_data[${totalSize}] PROGMEM = {\n  `;
+            let count = 0;
+            for (let i = 0; i < frameDataArray.length; i++) {
+                for (let j = 0; j < frameDataArray[i].length; j++) {
+                    cHeader += `0x${frameDataArray[i][j].toString(16).padStart(2, '0')}, `;
+                    count++;
+                    if (count % 16 === 0) cHeader += "\n  ";
+                }
+            }
+            cHeader += `\n};\n\n`;
+            cHeader += `#endif\n`;
+
+            codeOutput.value = cHeader;
+            codeCard.style.display = 'block';
+
+            // Scroll to code
+            codeCard.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Output Directory Logic (File System Access API)
+        let outputDirHandle = null;
+        
+        document.getElementById('btnSelectFolder').addEventListener('click', async () => {
+            try {
+                outputDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                document.getElementById('outputPath').value = "Folder terpilih: " + outputDirHandle.name;
+            } catch (err) {
+                console.log("Batal memilih folder:", err);
+            }
+        });
+
+        // Copy and Save functionality
+        document.getElementById('btnCopy').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(codeOutput.value);
+                const btn = document.getElementById('btnCopy');
+                btn.innerText = "✓ Tersalin!";
+                setTimeout(() => btn.innerText = "📋 Menyalin", 2000);
+            } catch (err) {
+                console.error("Gagal menyalin: ", err);
+                // Fallback for older browsers
+                codeOutput.select();
+                document.execCommand('copy');
+                const btn = document.getElementById('btnCopy');
+                btn.innerText = "✓ Tersalin (Fallback)!";
+                setTimeout(() => btn.innerText = "📋 Menyalin", 2000);
+            }
+        });
+
+        document.getElementById('btnSave').addEventListener('click', async () => {
+            const fileName = (fileNameInput.value || "animasi") + ".h";
+            const content = codeOutput.value;
+
+            // Jika user sudah memilih folder tujuan
+            if (outputDirHandle) {
+                try {
+                    const fileHandle = await outputDirHandle.getFileHandle(fileName, { create: true });
+                    const writable = await fileHandle.createWritable();
+                    await writable.write(content);
+                    await writable.close();
+                    
+                    const btn = document.getElementById('btnSave');
+                    const oldText = btn.innerText;
+                    btn.innerText = "✓ Tersimpan di " + outputDirHandle.name;
+                    setTimeout(() => btn.innerText = oldText, 3000);
+                    return;
+                } catch (err) {
+                    console.error("Gagal menulis ke folder:", err);
+                    alert("Gagal menyimpan langsung ke folder. Menggunakan mode download biasa.");
+                }
+            }
+
+            // Fallback (Mode Download Biasa)
+            const blob = new Blob([content], { type: "text/plain" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+</body>
+
+</html>

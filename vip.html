@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mochi VIP Generator (Khusus Kreator)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        .card { background: #1e293b; padding: 30px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); text-align: center; width: 400px; position: relative; z-index: 10; display: none; }
+        h1 { color: #fbbf24; margin-top: 0; }
+        p { color: #94a3b8; font-size: 14px; margin-bottom: 25px; }
+        input { width: 100%; padding: 12px; margin-bottom: 20px; box-sizing: border-box; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; font-size: 16px; text-align: center; letter-spacing: 2px; transition: border-color 0.3s; }
+        input:focus { outline: none; border-color: #fbbf24; }
+        button { background: #fbbf24; color: #0f172a; border: none; padding: 12px 20px; width: 100%; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s; margin-bottom: 10px; }
+        button:hover { background: #f59e0b; transform: translateY(-2px); }
+        .result-box { margin-top: 25px; padding: 15px; background: #059669; border-radius: 6px; display: none; }
+        .vip-code { font-size: 28px; font-weight: bold; letter-spacing: 5px; margin: 10px 0; color: white; }
+        .btn-back { background: transparent; border: 1px solid #64748b; color: #cbd5e1; }
+        .btn-back:hover { background: #334155; color: white; }
+        
+        /* Overlay password */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.95); display: flex; justify-content: center; align-items: center; z-index: 999; backdrop-filter: blur(10px); transition: opacity 0.5s; }
+        .auth-card { background: #1e293b; padding: 40px 30px; border-radius: 16px; text-align: center; width: 350px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); }
+        .auth-card h2 { color: #f8fafc; margin-top: 0; margin-bottom: 10px; }
+        .auth-card p { color: #94a3b8; font-size: 14px; margin-bottom: 25px; }
+        .auth-input { letter-spacing: normal; }
+        .error-msg { color: #ef4444; font-size: 13px; margin-top: -10px; margin-bottom: 15px; display: none; }
+    </style>
+</head>
+<body>
+    <!-- Password Safeguard Overlay -->
+    <div class="overlay" id="auth-overlay">
+        <div class="auth-card">
+            <h2>🔒 Restricted Area</h2>
+            <p>Masukkan password kreator untuk mengakses VIP Generator.</p>
+            <input type="password" id="auth-input" class="auth-input" placeholder="Password" onkeyup="if(event.key === 'Enter') checkAuth()">
+            <div class="error-msg" id="auth-error">Password salah!</div>
+            <button onclick="checkAuth()">Buka Kunci</button>
+            <button class="btn-back" onclick="window.location.href='index.html'">Kembali ke Dashboard</button>
+        </div>
+    </div>
+
+    <!-- Main Generator -->
+    <div class="card" id="main-card">
+        <h1>💎 VIP Generator</h1>
+        <p>Masukkan Device ID (MAC Address) pembeli untuk menghasilkan Kode VIP eksklusif.</p>
+        
+        <input type="text" id="mac-input" placeholder="Contoh: 3C71BF123456">
+        <button onclick="generateVIP()">Buat Kode VIP</button>
+        <button class="btn-back" onclick="window.location.href='index.html'">Kembali ke Dashboard</button>
+        
+        <div class="result-box" id="result-box">
+            <div style="font-size: 12px; color: #d1fae5;">Kode VIP untuk Device ID ini:</div>
+            <div class="vip-code" id="vip-code"></div>
+            <div style="font-size: 12px; color: #d1fae5;">(Berikan kode ini ke pembeli)</div>
+        </div>
+    </div>
+
+    <script>
+        // AUTHENTICATION (Safeguard)
+        function checkAuth() {
+            const input = document.getElementById('auth-input').value;
+            // Password default: "DASAI2026"
+            // Menggunakan btoa untuk obfuscation sederhana agar tidak terlalu terlihat di source
+            if (btoa(input.toUpperCase()) === "REFTQUkyMDI2") {
+                document.getElementById('auth-overlay').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('auth-overlay').style.display = 'none';
+                    document.getElementById('main-card').style.display = 'block';
+                }, 500);
+            } else {
+                document.getElementById('auth-error').style.display = 'block';
+                document.getElementById('auth-input').value = '';
+                // Shake effect
+                const card = document.querySelector('.auth-card');
+                card.style.transform = 'translateX(-10px)';
+                setTimeout(() => card.style.transform = 'translateX(10px)', 100);
+                setTimeout(() => card.style.transform = 'translateX(-10px)', 200);
+                setTimeout(() => card.style.transform = 'translateX(0)', 300);
+            }
+        }
+
+        // FUNGSI INI HARUS SAMA PERSIS DENGAN YANG DI main.cpp
+        function generateVIP() {
+            let mac = document.getElementById('mac-input').value.trim().toUpperCase();
+            // Hapus karakter selain huruf dan angka (misal titik dua atau strip)
+            mac = mac.replace(/[^A-F0-9]/g, '');
+            
+            if (mac.length !== 12) {
+                alert("Format Device ID salah! Harus 12 karakter hex (misal 3C71BF123456)");
+                return;
+            }
+
+            // Dekripsi SECRET_SALT dari obfuscation sederhana agar tidak gampang dicari scraper
+            const SECRET_SALT = atob("REFTQUkyMDI2"); // "DASAI2026", HARUS SAMA DENGAN main.cpp
+            const combined = mac + SECRET_SALT;
+            
+            // Simple hash (DJB2) - sama dengan di main.cpp
+            let hash = 5381;
+            for (let i = 0; i < combined.length; i++) {
+                hash = ((hash << 5) + hash) + combined.charCodeAt(i); 
+                hash = hash >>> 0; // Pastikan unsigned 32-bit
+            }
+
+            // Ubah hash jadi 6 karakter alphanumeric untuk kode VIP
+            const charset = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // Tanpa I dan O agar tidak rancu
+            let vipCode = "";
+            let tempHash = hash;
+            for(let i=0; i<6; i++) {
+                vipCode += charset[tempHash % charset.length];
+                tempHash = Math.floor(tempHash / charset.length);
+            }
+
+            document.getElementById('vip-code').innerText = vipCode;
+            document.getElementById('result-box').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
